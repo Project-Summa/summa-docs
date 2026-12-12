@@ -34,6 +34,7 @@
 - [Device Endpoints](#device-endpoints)
 - [Workspace Endpoints](#workspace-endpoints)
 - [Profile Endpoints](#profile-endpoints)
+- [Account Endpoints](#account-endpoints)
 - [Category Endpoints](#category-endpoints)
 - [Transaction Endpoints](#transaction-endpoints)
 - [Synchronization Endpoints](#synchronization-endpoints)
@@ -1274,10 +1275,11 @@ Request:
 ```json
 {
   "name": "Family",
-  "type": "household",
   "currency": "RSD"
 }
 ```
+
+`currency` is the Workspace default for new Profiles and Accounts.
 
 ### Get Workspace
 
@@ -1344,10 +1346,13 @@ Request:
 ```json
 {
   "id": "018e6c7c-1f52-7f91-a40f-6bff6a804002",
-  "name": "Pera",
-  "profile_type": "person"
+  "name": "Family",
+  "profile_type": "household",
+  "currency": "RSD"
 }
 ```
+
+`profile_type` is `personal` or `household`.
 
 ### Get Profile
 
@@ -1367,15 +1372,93 @@ PATCH /api/v1/workspaces/{workspace_id}/profiles/{profile_id}
 DELETE /api/v1/workspaces/{workspace_id}/profiles/{profile_id}
 ```
 
-Deleting a profile with existing transactions requires a defined policy.
+Profile deletion policy (final):
 
-Possible strategies:
+- If the Profile has no transactions, splits, budgets or accounts: hard delete is allowed after confirmation.
+- If the Profile has related data: the Profile is **archived** (soft-deleted), not removed. It disappears from pickers and switchers; historical data is retained.
+- If it is the only non-archived Profile in the Workspace: reject deletion until another Profile exists.
+- The default Profile cannot be archived until another Profile is marked default.
 
-- Reject deletion
-- Archive profile
-- Require transaction reassignment
+---
 
-The final behavior must be specified before implementation.
+## Account Endpoints
+
+Financial accounts (cash, bank, cards). Not to be confused with user login identity.
+
+### List Accounts
+
+```http
+GET /api/v1/workspaces/{workspace_id}/accounts
+```
+
+### Create Account
+
+```http
+POST /api/v1/workspaces/{workspace_id}/accounts
+```
+
+Request:
+
+```json
+{
+  "id": "018e6c7c-1f52-7f91-a40f-6bff6a804010",
+  "profile_id": "018e6c7c-1f52-7f91-a40f-6bff6a804002",
+  "name": "Checking",
+  "account_type": "bank",
+  "currency": "RSD",
+  "initial_balance_minor": 5000000,
+  "include_in_net_worth": true
+}
+```
+
+`account_type` is one of: `cash`, `bank`, `credit`, `savings`, `loan`, `investment`, `other`.
+
+### Get Account
+
+```http
+GET /api/v1/workspaces/{workspace_id}/accounts/{account_id}
+```
+
+Response includes calculated `balance_minor` in addition to account fields.
+
+### Update Account
+
+```http
+PATCH /api/v1/workspaces/{workspace_id}/accounts/{account_id}
+```
+
+### Delete Account
+
+```http
+DELETE /api/v1/workspaces/{workspace_id}/accounts/{account_id}
+```
+
+Deletion policy:
+
+- If the Account has no transactions: hard delete after confirmation.
+- If the Account has transactions: **archive** (soft delete). Transactions are retained and remain attributable to the archived Account.
+- An Account referenced as `transfer_account_id` on a non-deleted transfer cannot be hard-deleted.
+
+---
+
+### Account Balance
+
+```http
+GET /api/v1/workspaces/{workspace_id}/accounts/{account_id}/balance
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "account_id": "018e6c7c-1f52-7f91-a40f-6bff6a804010",
+    "currency": "RSD",
+    "initial_balance_minor": 5000000,
+    "balance_minor": 4550050
+  }
+}
+```
 
 ---
 
@@ -1441,12 +1524,13 @@ GET /api/v1/workspaces/{workspace_id}/transactions
 POST /api/v1/workspaces/{workspace_id}/transactions
 ```
 
-Request:
+Request (expense):
 
 ```json
 {
   "id": "018e6c7c-1f52-7f91-a40f-6bff6a804004",
   "profile_id": "018e6c7c-1f52-7f91-a40f-6bff6a804002",
+  "account_id": "018e6c7c-1f52-7f91-a40f-6bff6a804010",
   "category_id": "018e6c7c-1f52-7f91-a40f-6bff6a804003",
   "transaction_type": "expense",
   "amount_minor": 459900,
@@ -1456,6 +1540,29 @@ Request:
   "occurred_at": "2026-07-19T17:15:00Z"
 }
 ```
+
+Request (transfer):
+
+```json
+{
+  "id": "018e6c7c-1f52-7f91-a40f-6bff6a804011",
+  "profile_id": "018e6c7c-1f52-7f91-a40f-6bff6a804002",
+  "account_id": "018e6c7c-1f52-7f91-a40f-6bff6a804010",
+  "transfer_account_id": "018e6c7c-1f52-7f91-a40f-6bff6a804011",
+  "transaction_type": "transfer",
+  "amount_minor": 100000,
+  "currency": "RSD",
+  "note": "Move to savings",
+  "occurred_at": "2026-07-19T18:00:00Z"
+}
+```
+
+Rules:
+
+- `account_id` is required for every transaction type.
+- `transfer_account_id` is required when `transaction_type` is `transfer`, and must be omitted otherwise.
+- `category_id` is required for `expense` and `income`, and must be omitted for `transfer`.
+- `currency` must match the currency of every account involved.
 
 ### Get Transaction
 
@@ -1505,6 +1612,7 @@ Request:
       "client_updated_at": "2026-07-19T17:15:00Z",
       "payload": {
         "profile_id": "018e6c7c-1f52-7f91-a40f-6bff6a804002",
+        "account_id": "018e6c7c-1f52-7f91-a40f-6bff6a804010",
         "category_id": "018e6c7c-1f52-7f91-a40f-6bff6a804003",
         "transaction_type": "expense",
         "amount_minor": 459900,

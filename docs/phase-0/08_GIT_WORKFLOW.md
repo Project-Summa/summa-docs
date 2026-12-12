@@ -79,30 +79,20 @@ All repositories share the same organization-level issue tracker and pull reques
 
 ---
 
-## Primary Branches
+## Primary Branch
 
-### `master`
+### `main`
 
-The `master` branch contains:
-
-- Stable code
-- Released code
-- Approved documentation
-- Production-ready configuration
-
-Direct pushes to `master` are forbidden.
-
----
-
-### `develop`
-
-The `develop` branch contains:
+The `main` branch is the default branch in every repository. It contains:
 
 - Integrated development work
-- Features planned for the next release
-- Changes that passed review and automated checks
+- Reviewed and approved changes
+- Code that passed automated checks
+- The source of every tagged release
 
-Direct pushes to `develop` are forbidden.
+Direct pushes to `main` are forbidden. All work lands through pull requests.
+
+There is no long-lived `develop` branch. Release tags are cut from `main`.
 
 ---
 
@@ -225,7 +215,7 @@ Create or select issue
         ↓
 Move issue to Ready
         ↓
-Create branch from develop
+Create branch from main
         ↓
 Implement focused change
         ↓
@@ -233,7 +223,7 @@ Add or update tests
         ↓
 Run local checks
         ↓
-Open pull request to develop
+Open pull request to main
         ↓
 Automated checks
         ↓
@@ -658,27 +648,27 @@ Normal release flow:
 ```text
 develop
    ↓
-release/x.y.z
+release/x.y.z (optional branch from main)
    ↓
 Release testing and fixes
    ↓
-master
+Merge to main
    ↓
 Git tag
    ↓
 Release artifacts
-   ↓
-Merge release changes back to develop
 ```
 
 ---
 
 ## Release Branch
 
+Releases are tagged from `main`. An optional `release/x.y.z` branch is used only when release hardening must not block other merges.
+
 Example:
 
 ```bash
-git checkout develop
+git checkout main
 git checkout -b release/1.0.0
 ```
 
@@ -697,20 +687,18 @@ No new features should be added.
 
 ## Hotfix Workflow
 
-Hotfixes begin from `master`.
+Hotfixes branch from `main`.
 
 ```text
-master
+main
   ↓
 hotfix/x.y.z-description
   ↓
 Review and test
   ↓
-master
+main
   ↓
 Tag
-  ↓
-Merge back to develop
 ```
 
 Example:

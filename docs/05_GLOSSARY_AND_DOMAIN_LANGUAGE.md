@@ -43,11 +43,11 @@ When synchronization is introduced (Phase 3), a Workspace can be shared across m
 
 ### Profile
 
-A Profile represents one member identity within a Workspace.
+A Profile represents one financial context within a Workspace.
 
-In local-only mode, the user creates Profiles to represent themselves, their family members or their household. A Profile has a display name, a type (personal or household) and a preferred currency.
+In local-only mode, the user creates Profiles such as `Personal`, `Family` or `Roommates`. A Profile has a display name, a `profile_type` (`personal` or `household`) and a preferred currency. The user switches between Profiles to view separate financial scopes.
 
-When synchronization is enabled, a Profile is associated with a server-side Account. Each Account may be a member of multiple Workspaces, with a separate Profile in each.
+When synchronization is enabled (Phase 3), a Profile may be associated with a server-side **User**.
 
 **Relationship:** A Workspace contains one or more Profiles. A Profile belongs to exactly one Workspace.
 
@@ -55,11 +55,23 @@ When synchronization is enabled, a Profile is associated with a server-side Acco
 
 ### Account
 
-An Account represents a server-side user identity. Accounts exist only when synchronization is enabled (Phase 3+).
+An Account represents a financial account where money lives: cash, a bank account, a credit card, savings, a loan, and so on.
 
-An Account is identified by email and authenticated with a password or passkey. An Account can be a member of multiple Workspaces.
+Every Transaction is posted to an Account. Transfers move money between two Accounts. Balance is calculated per Account from `initial_balance_minor` and posted transactions.
 
-**Relationship:** An Account has many Workspace memberships. Each membership has one Profile.
+**Relationship:** An Account belongs to exactly one Workspace and is optionally attributed to a Profile.
+
+---
+
+### User
+
+A User represents a server-side login identity. Users exist only when synchronization is enabled (Phase 3+).
+
+A User is identified by email and authenticated with a password or passkey. A User can be a member of multiple Workspaces.
+
+**Terminology:** In Summa, **Account** always means a financial account (cash/bank/card). The server login identity is always **User**. Do not call a User an Account.
+
+**Relationship:** A User has many Workspace memberships. Each membership may have one or more Profiles.
 
 ---
 
@@ -77,7 +89,7 @@ Categories can be filtered by type and sorted by user-defined order.
 
 A Transaction is the central financial record in Summa. It represents a single financial event: an expense, an income or a transfer.
 
-Every Transaction has an amount (stored as integer minor units), a currency, a type, a date and an optional category and note.
+Every Transaction has an amount (stored as integer minor units), a currency, a `transaction_type`, a date, a source Account (`account_id`) and an optional category and note. Transfers also have a destination Account (`transfer_account_id`).
 
 ---
 
@@ -85,7 +97,7 @@ Every Transaction has an amount (stored as integer minor units), a currency, a t
 
 A Transaction Split represents one participant's share of a shared expense.
 
-When a Transaction is split among multiple Profiles, each split record stores the portion allocated to one participant. The sum of all splits must equal the Transaction amount.
+When a Transaction is split among multiple Profiles, each split record stores the portion allocated to one participant Profile. The sum of all splits must equal the Transaction amount. Splits attribute responsibility across Profiles; money still posts to a single Account.
 
 ---
 
@@ -119,7 +131,11 @@ An ISO 4217 three-letter code representing a currency. Examples: `USD`, `EUR`, `
 
 ### Balance
 
-The sum of all Transaction amounts for a given period and scope. Balance is always calculated, never stored directly.
+The value of an Account (or of a set of Accounts) derived from `initial_balance_minor` and posted Transactions. Balance is always calculated, never stored as a mutable column.
+
+**Account balance:** `initial_balance_minor + income − expense − transfers out + transfers in`.
+
+**Net worth / total balance:** sum of balances of Accounts marked `include_in_net_worth = 1`. Transfers between those Accounts are neutral to net worth.
 
 ---
 
@@ -137,7 +153,7 @@ A Transaction of type `expense`. Represents money spent.
 
 ### Transfer
 
-A Transaction of type `transfer`. Represents money moved between accounts or categories. Transfers are neutral to the overall balance calculation.
+A Transaction of type `transfer`. Represents money moved from `account_id` (source) to `transfer_account_id` (destination). Transfers are neutral to net worth. Cross-currency transfers are not supported in Phase 1.
 
 ---
 
@@ -264,7 +280,7 @@ A user who has been granted access to a Workspace. Each member has a Role that d
 
 ### Role
 
-A permission set assigned to a Workspace Member. Roles include `owner`, `admin`, `editor` and `viewer`.
+A permission set assigned to a Workspace Member. Roles are `owner`, `admin`, `member` and `viewer` (see `docs/phase-0/06_SECURITY_MODEL.md` for the permission matrix).
 
 ---
 
@@ -298,7 +314,7 @@ The base directory on the server filesystem where user-uploaded files are stored
 
 ### Phase 1 — Local First MVP
 
-The first implementation phase. Delivers a fully functional local-only mobile application (Flutter) with profiles, categories, transactions, dashboard, statistics, export and settings. No backend or synchronization.
+The first implementation phase. Delivers a fully functional local-only mobile application (Flutter) with profiles, accounts, categories, transactions, budgets, dashboard, statistics, export and settings. No backend or synchronization.
 
 ---
 

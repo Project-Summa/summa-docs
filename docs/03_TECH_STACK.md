@@ -96,25 +96,23 @@ UI
 
 Architecture
 
-- MVVM (or BLoC / Riverpod, to be finalized)
+- MVVM (locked)
 
 State Management
 
-- Riverpod (preferred)
-- Alternatively BLoC
+- Riverpod (locked)
 
 Navigation
 
-- GoRouter
+- GoRouter (locked)
 
 Dependency Injection
 
-- Riverpod (built-in)
-- Alternatively get_it
+- Riverpod (built-in) (locked)
 
 Database
 
-- drift (type-safe SQLite for Dart)
+- drift (type-safe SQLite for Dart) (locked)
 
 Serialization
 
@@ -524,14 +522,15 @@ GraphQL (under evaluation)
 
 Every significant technology decision should be documented.
 
-Examples
+Examples (see `docs/adr/`)
 
-- Why Flutter?
-- Why Go?
-- Why PostgreSQL?
-- Why REST?
-- Why MVVM?
-- Why Local First?
+- ADR-001 — Flutter for mobile
+- ADR-002 — MVVM with Riverpod
+- ADR-003 — drift / SQLite for local storage
+- ADR-004 — Go with Chi for the backend
+- ADR-005 — REST over HTTP for the sync API
+- ADR-006 — Client-generated UUIDs
+- ADR-007 — Multi-repo organization
 
 Future contributors should always understand the reasoning behind technical decisions.
 

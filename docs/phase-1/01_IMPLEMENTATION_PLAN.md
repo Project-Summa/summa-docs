@@ -482,7 +482,7 @@ Mitigation: Write tests alongside implementation, not after. Use the testing str
 
 ```text
 1. Pick next feature from implementation order
-2. Create feature branch from develop
+2. Create feature branch from main
 3. Implement domain models and use cases
 4. Write unit tests
 5. Implement repository and DAO
@@ -499,8 +499,7 @@ Mitigation: Write tests alongside implementation, not after. Use the testing str
 ## Branch Strategy
 
 ```text
-master        → stable releases
-develop       → integration branch
+main          → integration and release source
 feature/*     → individual features
 fix/*         → bug fixes
 hotfix/*      → critical production fixes

@@ -87,6 +87,7 @@ The primary goals of Summa are:
 
 ## Finance Tracking
 
+- Accounts (cash, bank, cards) and transfers
 - Income management
 - Expense management
 - Categories
@@ -206,8 +207,10 @@ Architecture & Foundation
 Local First MVP
 
 - Profiles
+- Accounts and transfers
 - Categories
 - Transactions
+- Budgets
 - Dashboard
 - Statistics
 - Local Backup

@@ -11,8 +11,8 @@
 - Milestone Overview
 - Milestone 1.1 — Project Foundation
 - Milestone 1.2 — Data Layer
-- Milestone 1.3 — Profile and Category Management
-- Milestone 1.4 — Transaction Management
+- Milestone 1.3 — Profile, Account and Category Management
+- Milestone 1.4 — Transaction and Budget Management
 - Milestone 1.5 — Dashboard and Statistics
 - Milestone 1.6 — Data Management
 - Milestone 1.7 — Security and Settings
@@ -58,9 +58,9 @@ replacing spreadsheets and manual tracking for everyday financial management.
 |---|---|---|
 | 1.1 | Project Foundation | Working Flutter project with infrastructure |
 | 1.2 | Data Layer | Database, DAOs and repositories operational |
-| 1.3 | Profile and Category Management | Users can manage profiles and categories |
-| 1.4 | Transaction Management | Users can create, edit and delete transactions |
-| 1.5 | Dashboard and Statistics | Users can view balance and spending insights |
+| 1.3 | Profile, Account and Category Management | Users can manage profiles, accounts and categories |
+| 1.4 | Transaction and Budget Management | Users can record transactions, transfers and budgets |
+| 1.5 | Dashboard and Statistics | Users can view balances, net worth and spending insights |
 | 1.6 | Data Management | Users can export and backup their data |
 | 1.7 | Security and Settings | Users can secure and customize the app |
 | 1.8 | Quality and Release | Application is tested, stable and released |
@@ -171,11 +171,11 @@ Milestone 1.2 is complete when all entities can be created, read, updated and so
 
 ---
 
-# Milestone 1.3 — Profile and Category Management
+# Milestone 1.3 — Profile, Account and Category Management
 
 ## Objective
 
-Allow users to create and manage profiles and categories.
+Allow users to create and manage profiles, financial accounts and categories.
 
 ---
 
@@ -183,10 +183,12 @@ Allow users to create and manage profiles and categories.
 
 ```text
 Profile creation, editing and selection
+Account creation, editing, balance calculation and archiving
 Category creation, editing and archiving
 Default category seeding
 Icon and color selection for categories
 Profile type selection (personal/household)
+Account type selection and opening balances
 ```
 
 ---
@@ -206,6 +208,20 @@ Profile type selection (personal/household)
 - [ ] ViewModel handles all profile events
 - [ ] Unit tests for profile use cases
 - [ ] Widget tests for profile screens
+
+### Accounts
+
+- [ ] Account list screen with balances
+- [ ] Create account screen
+- [ ] Edit account screen
+- [ ] Archive account
+- [ ] Account types (cash, bank, credit, savings, loan, investment, other)
+- [ ] Opening balance input
+- [ ] Calculated account balance
+- [ ] Net worth header (include_in_net_worth)
+- [ ] Default account selection
+- [ ] Unit tests for balance calculation
+- [ ] Widget tests for account screens
 
 ### Categories
 
@@ -227,15 +243,15 @@ Profile type selection (personal/household)
 
 ## Exit Criteria
 
-Milestone 1.3 is complete when a user can create multiple profiles, switch between them, create custom categories and organize them with icons and colors.
+Milestone 1.3 is complete when a user can create multiple profiles, switch between them, manage financial accounts with calculated balances, and create custom categories organized with icons and colors.
 
 ---
 
-# Milestone 1.4 — Transaction Management
+# Milestone 1.4 — Transaction and Budget Management
 
 ## Objective
 
-Allow users to create, edit, delete and view transactions.
+Allow users to create, edit, delete and view transactions, transfers and budgets.
 
 ---
 
@@ -247,8 +263,10 @@ Transaction editing
 Transaction deletion (soft delete)
 Transaction list with filtering
 Transaction details view
+Account assignment and transfer destination
 Category assignment
 Profile assignment
+Budget creation and budget vs actual
 Date selection
 Amount validation
 Notes and merchant fields
@@ -260,19 +278,27 @@ Notes and merchant fields
 
 - [ ] Create expense transaction
 - [ ] Create income transaction
-- [ ] Create transfer transaction
+- [ ] Create transfer transaction (source + destination accounts)
 - [ ] Edit transaction
 - [ ] Delete transaction (soft delete)
 - [ ] Transaction list screen
 - [ ] Filter by category
+- [ ] Filter by account
 - [ ] Filter by date range
 - [ ] Filter by transaction type
 - [ ] Transaction details screen
+- [ ] Account selection (required)
+- [ ] Transfer destination selection
 - [ ] Category selection
 - [ ] Profile selection
 - [ ] Date picker
 - [ ] Amount input with validation
 - [ ] Note field
+- [ ] Budget list screen
+- [ ] Create / edit / delete budget
+- [ ] Budget vs actual progress
+- [ ] Overall (no category) budget
+- [ ] Unit tests for budget period math
 - [ ] Merchant field
 - [ ] Amount stored as integer minor units
 - [ ] Currency from active profile
@@ -286,7 +312,7 @@ Notes and merchant fields
 
 ## Exit Criteria
 
-Milestone 1.4 is complete when a user can record their daily financial activity with expenses, income and transfers, organized by categories and profiles.
+Milestone 1.4 is complete when a user can record their daily financial activity with expenses, income and transfers posted to accounts, organized by categories and profiles, and can track budgets versus actual spending.
 
 ---
 
@@ -545,7 +571,7 @@ The following decisions should be resolved before their respective milestones.
 | Flutter application ID | Open | Before project creation | 1.1 |
 | Default categories list | Open | Before seed data | 1.2 |
 | Transaction splits in MVP | Review | Before transaction schema | 1.4 |
-| Budget feature in MVP | Review | Before Phase 1 backlog freeze | 1.4 |
+| Budget feature in MVP | Decided — included in Phase 1 | Resolved | 1.4 |
 | Supported languages | Open | Before settings implementation | 1.7 |
 | Local database encryption | Review | Before public beta | 1.7 |
 | Beta tester recruitment | Open | Before closed beta | 1.8 |

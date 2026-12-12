@@ -11,14 +11,16 @@
 - [Specification Format](#specification-format)
 - [Feature 1 — Workspace Management](#feature-1--workspace-management)
 - [Feature 2 — Profile Management](#feature-2--profile-management)
-- [Feature 3 — Category Management](#feature-3--category-management)
-- [Feature 4 — Transaction Management](#feature-4--transaction-management)
-- [Feature 5 — Dashboard](#feature-5--dashboard)
-- [Feature 6 — Statistics](#feature-6--statistics)
-- [Feature 7 — Data Export](#feature-7--data-export)
-- [Feature 8 — Backup and Restore](#feature-8--backup-and-restore)
-- [Feature 9 — Settings](#feature-9--settings)
-- [Feature 10 — Application Lock](#feature-10--application-lock)
+- [Feature 3 — Account Management](#feature-3--account-management)
+- [Feature 4 — Category Management](#feature-4--category-management)
+- [Feature 5 — Transaction Management](#feature-5--transaction-management)
+- [Feature 6 — Budgets](#feature-6--budgets)
+- [Feature 7 — Dashboard](#feature-7--dashboard)
+- [Feature 8 — Statistics](#feature-8--statistics)
+- [Feature 9 — Data Export](#feature-9--data-export)
+- [Feature 10 — Backup and Restore](#feature-10--backup-and-restore)
+- [Feature 11 — Settings](#feature-11--settings)
+- [Feature 12 — Application Lock](#feature-12--application-lock)
 - [Cross-Feature Requirements](#cross-feature-requirements)
 - [Definition of Done](#definition-of-done)
 - [Guiding Principle](#guiding-principle)
@@ -283,7 +285,7 @@ As a user, I want to edit my profile details so that I can correct mistakes or u
 
 As a user, I want to delete a profile I no longer need so that my profile list stays clean.
 
-**Scenario:** User navigates to Profile Management. Selects a profile. Taps "Delete." A confirmation dialog warns that all associated transactions will be hidden. User confirms. The profile is soft-deleted. If it was the default, another profile becomes the default.
+**Scenario:** User navigates to Profile Management. Selects a profile. Taps "Delete." If the profile has no related data, a confirmation dialog allows removal. If it has transactions, accounts or budgets, a confirmation dialog explains the profile will be archived (hidden from pickers, history retained). If it was the default, another profile becomes the default first. The last remaining profile cannot be deleted.
 
 ---
 
@@ -427,7 +429,177 @@ Profile (see `docs/phase-0/02_DATABASE.md`)
 
 ---
 
-## Feature 3 — Category Management
+## Feature 3 — Account Management
+
+### Goal and User Value
+
+Accounts represent where money lives: cash, bank accounts, credit cards, savings and loans. Users need accounts to know what they actually have, to record transfers between places, and to see a meaningful net worth instead of a single undifferentiated total.
+
+Without Accounts, balance is ambiguous and transfers have no source or destination.
+
+---
+
+### Scope
+
+#### Included
+
+- Create a financial Account (name, type, currency, opening balance)
+- Account types: cash, bank, credit, savings, loan, investment, other
+- Set a default Account for new transactions
+- Edit Account name, type, opening balance and net-worth inclusion
+- Archive an Account (soft delete)
+- Per-account calculated balance
+- Net worth / total balance across accounts
+- Transfer money between two accounts of the same currency
+- Account list with balances
+- Exclude an account from net worth (e.g. tracking-only accounts)
+
+#### Excluded
+
+- Multi-currency transfers and exchange rates
+- Linked bank connections / open banking
+- Interest calculation
+- Account statements
+- Shared account ownership beyond Profile attribution
+
+---
+
+### User Stories and Scenarios
+
+#### US-A1 — Create Account
+
+As a user, I want to add my bank account so that I can track its balance.
+
+**Scenario:** User opens Accounts from the dashboard. Taps "Add Account." Enters "Checking", type Bank, currency EUR, opening balance 1200.00. The account is created and appears in the account list with its balance.
+
+---
+
+#### US-A2 — View Balances and Net Worth
+
+As a user, I want to see each account balance and my total net worth so that I know where I stand.
+
+**Scenario:** User opens the Accounts screen. Each account shows its calculated balance. The header shows total net worth (sum of accounts included in net worth).
+
+---
+
+#### US-A3 — Transfer Between Accounts
+
+As a user, I want to move money from checking to savings so that my accounts reflect reality without counting the move as income or expense.
+
+**Scenario:** User creates a Transfer transaction. Selects source "Checking" and destination "Savings". Enters 200.00. Both account balances update. Net worth is unchanged. Statistics do not count the transfer as spending.
+
+---
+
+#### US-A4 — Archive Account
+
+As a user, I want to close or hide an old account without losing history.
+
+**Scenario:** User selects a closed credit card account. Taps "Archive." The account leaves the active list and default pickers. Past transactions remain in reports. If the account has transactions, it cannot be hard-deleted.
+
+---
+
+### UI Requirements
+
+#### Screens
+
+| Screen | Description |
+|---|---|
+| Account List Screen | Lists accounts with type icon and calculated balance. Shows net worth header. |
+| Create Account Screen | Form: name, type, currency, opening balance, include in net worth, is default. |
+| Edit Account Screen | Same form pre-filled. Archive action available. |
+| Transfer Screen / Sheet | Source account, destination account, amount, date, note. |
+
+#### Components
+
+| Component | Description |
+|---|---|
+| Account Card | Name, type icon, currency, balance. |
+| Net Worth Header | Total of accounts with `include_in_net_worth = 1`. |
+| Account Type Icon | Distinct icon per `account_type`. |
+| Account Picker | Dropdown/bottom sheet for selecting source/destination accounts. |
+
+#### Navigation
+
+```text
+Dashboard → Accounts
+Accounts → Create Account
+Accounts → Account Detail → Edit / Archive
+Transactions → New Transaction (type Transfer) → Transfer form
+```
+
+---
+
+### Data Requirements
+
+#### Entity
+
+Account (see `docs/phase-0/02_DATABASE.md`)
+
+#### Fields
+
+| Field | Constraint |
+|---|---|
+| id | UUID v4, required |
+| workspace_id | FK → workspace, required |
+| profile_id | FK → profile, optional |
+| name | 1–64 characters, required |
+| account_type | `cash` \| `bank` \| `credit` \| `savings` \| `loan` \| `investment` \| `other` |
+| currency | ISO 4217, required |
+| initial_balance_minor | integer, required (may be negative) |
+| is_default | boolean, at most one true per workspace |
+| include_in_net_worth | boolean, default true |
+| sort_order | integer |
+| deleted_at | nullable timestamp (archive) |
+
+#### Balance
+
+Calculated, never stored as a mutable column:
+
+```text
+balance_minor = initial_balance_minor
+              + income
+              - expenses
+              - transfers out
+              + transfers in
+```
+
+#### Constraints
+
+- Transaction `currency` must match Account `currency`.
+- Transfer requires source ≠ destination and equal currencies.
+- Hard delete only when the account has no non-deleted transactions.
+
+---
+
+### Acceptance Criteria
+
+1. User can create, edit and archive accounts.
+2. Account balance matches the formula above after any sequence of transactions.
+3. Transfers update both accounts and do not change net worth.
+4. Cross-currency transfers are rejected in Phase 1.
+5. Archived accounts are hidden from pickers but still resolve on historical transactions.
+6. Net worth only includes accounts with `include_in_net_worth = 1`.
+
+---
+
+### Related Documentation
+
+- `docs/phase-0/02_DATABASE.md` — Entity: Account, Entity: Transaction
+- `docs/05_GLOSSARY_AND_DOMAIN_LANGUAGE.md` — Account, Balance, Transfer
+
+---
+
+### Test Coverage
+
+| Type | Coverage |
+|---|---|
+| Unit | Balance calculation, transfer rules, currency mismatch, archive rules |
+| Integration | Transaction posting to accounts, net worth, default account selection |
+| Widget | Account list, create/edit forms, transfer form |
+
+---
+
+## Feature 4 — Category Management
 
 ### Goal and User Value
 
@@ -677,7 +849,7 @@ The exact icons and colors are subject to design review.
 
 ---
 
-## Feature 4 — Transaction Management
+## Feature 5 — Transaction Management
 
 ### Goal and User Value
 
@@ -691,22 +863,24 @@ Accurate transaction tracking is the foundation for the Dashboard, Statistics, E
 
 #### Included
 
-- Create expense transaction
-- Create income transaction
-- Create transfer transaction
+- Create expense transaction (source account + category)
+- Create income transaction (destination account + category)
+- Create transfer between two accounts (same currency)
 - Edit any transaction field
 - Delete transaction (soft delete)
 - Transaction list with date grouping
-- Transaction filtering by type, category, date range and profile
+- Transaction filtering by type, category, account, date range and profile
 - Transaction detail view
 - Transaction notes
 - Transaction merchant field
 - Amount input with currency formatting
 - Date and time picker for transaction date
+- Required account selection on every transaction
 
 #### Excluded
 
-- Transaction splits (Phase 2 decision pending)
+- Multi-currency transfers and exchange rates
+- Transaction splits (planned; schema reserved via TransactionSplit)
 - Recurring transactions (Phase 2)
 - Transaction attachments (Phase 2)
 - Transaction search by text (may be added)
@@ -735,9 +909,9 @@ As a user, I want to record income so that I can track my earnings.
 
 #### US-T3 — Create Transfer
 
-As a user, I want to record a transfer so that I can track money moved between accounts or categories.
+As a user, I want to record a transfer so that I can move money between two accounts without counting it as income or expense.
 
-**Scenario:** User taps the FAB. Switches type to "Transfer." Enters amount "500," adds note "Moved to savings." Taps "Save." The transfer is recorded. It does not affect the income or expense totals but appears in the transaction list.
+**Scenario:** User taps the FAB. Switches type to "Transfer." Selects source "Checking" and destination "Savings." Enters amount "500," adds note "Moved to savings." Taps "Save." Both account balances update. Net worth is unchanged. The transfer appears in the transaction list and is excluded from income/expense totals and budgets.
 
 ---
 
@@ -939,7 +1113,137 @@ Transaction (see `docs/phase-0/02_DATABASE.md`)
 
 ---
 
-## Feature 5 — Dashboard
+## Feature 6 — Budgets
+
+### Goal and User Value
+
+Budgets let users plan spending limits and see whether they are on track. A spreadsheet replacement is incomplete without budget versus actual.
+
+---
+
+### Scope
+
+#### Included
+
+- Create a budget for a category or for total spending
+- Period: weekly, monthly, yearly
+- Amount in minor units, currency from the Profile
+- Budget vs actual for the current period
+- Remaining amount and simple progress indicator
+- Edit and delete budgets
+- Scope budgets to the active Profile
+
+#### Excluded
+
+- Envelope budgeting
+- Rollover / carry-over
+- Forecasting and AI suggestions
+- Shared budget approvals
+- Multi-currency budget conversion
+
+---
+
+### User Stories and Scenarios
+
+#### US-B1 — Create Monthly Budget
+
+As a user, I want a monthly food budget so that I can limit grocery spending.
+
+**Scenario:** User opens Budgets. Creates a budget for category Food, period Monthly, amount 300.00 EUR. The budget appears with spent/remaining for the current month.
+
+---
+
+#### US-B2 — See Budget vs Actual
+
+As a user, I want to see how much of each budget I have used.
+
+**Scenario:** User opens Budgets. Each row shows budget amount, spent this period and remaining. A simple bar indicates progress. Overspending is highlighted.
+
+---
+
+#### US-B3 — Overall Budget
+
+As a user, I want a total monthly spending cap across all categories.
+
+**Scenario:** User creates a budget with no category (overall), period Monthly, amount 1500.00. All expense transactions in the period count toward it.
+
+---
+
+### UI Requirements
+
+#### Screens
+
+| Screen | Description |
+|---|---|
+| Budget List Screen | Current period budgets with spent/remaining. |
+| Create / Edit Budget Screen | Category (optional), period, amount. |
+| Budget Progress Component | Bar and remaining amount; warning state when over. |
+
+#### Navigation
+
+```text
+Dashboard → Budgets
+Budgets → Create Budget
+Budgets → Budget Detail → Edit / Delete
+```
+
+---
+
+### Data Requirements
+
+#### Entity
+
+Budget (see `docs/phase-0/02_DATABASE.md`)
+
+#### Fields
+
+| Field | Constraint |
+|---|---|
+| id | UUID v4, required |
+| workspace_id | FK → workspace, required |
+| profile_id | FK → profile, required |
+| category_id | FK → category, nullable (null = overall budget) |
+| amount_minor | integer, must be > 0 |
+| currency | ISO 4217, must match Profile currency |
+| period | `weekly` \| `monthly` \| `yearly` |
+| start_date | date, period anchor |
+
+#### Rules
+
+- Only `expense` transactions count toward budget consumption.
+- Transfers never count toward budgets.
+- Soft-deleted transactions are excluded.
+- At most one budget per (profile, category, period) combination; an overall budget is (profile, category=null, period).
+
+---
+
+### Acceptance Criteria
+
+1. User can create, edit and delete budgets.
+2. Spent amount matches the sum of expense transactions in the period for the category.
+3. Overall budget counts all expenses in the period for the profile.
+4. Progress and remaining amount update after new expenses.
+5. Budgets are scoped to the active Profile.
+
+---
+
+### Related Documentation
+
+- `docs/phase-0/02_DATABASE.md` — Entity: Budget
+
+---
+
+### Test Coverage
+
+| Type | Coverage |
+|---|---|
+| Unit | Period windows, spent calculation, overall vs category |
+| Integration | Budget list refresh after transaction create/delete |
+| Widget | Progress indicator, create/edit forms |
+
+---
+
+## Feature 7 — Dashboard
 
 ### Goal and User Value
 
@@ -1162,7 +1466,7 @@ Transfers are excluded from income and expense totals.
 
 ---
 
-## Feature 6 — Statistics
+## Feature 8 — Statistics
 
 ### Goal and User Value
 
@@ -1392,7 +1696,7 @@ Statistics → Transaction List (tap a category to see its transactions)
 
 ---
 
-## Feature 7 — Data Export
+## Feature 9 — Data Export
 
 ### Goal and User Value
 
@@ -1609,7 +1913,7 @@ summa_export_YYYYMMDD_HHmmss.csv
 
 ---
 
-## Feature 8 — Backup and Restore
+## Feature 10 — Backup and Restore
 
 ### Goal and User Value
 
@@ -1817,7 +2121,7 @@ summa_backup_YYYYMMDD_HHmmss.summa
 
 ---
 
-## Feature 9 — Settings
+## Feature 11 — Settings
 
 ### Goal and User Value
 
@@ -2031,7 +2335,7 @@ Data deletion may use hard delete for a true "start fresh" experience. Decision:
 
 ---
 
-## Feature 10 — Application Lock
+## Feature 12 — Application Lock
 
 ### Goal and User Value
 

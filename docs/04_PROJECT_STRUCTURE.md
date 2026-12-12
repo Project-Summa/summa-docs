@@ -394,7 +394,9 @@ summa-docs/docs/
 
 04_PROJECT_STRUCTURE.md
 
-adr/
+05_GLOSSARY_AND_DOMAIN_LANGUAGE.md
+
+adr/                     # Architecture Decision Records (ADR-001 …)
 
 phase-0/
 
@@ -524,13 +526,13 @@ helper.dart
 
 # Branch Strategy
 
-Main branches
+Default branch everywhere: `main`.
+
+Long-lived branches
 
 ```
 
-master
-
-develop
+main
 
 ```
 
@@ -669,11 +671,11 @@ Examples
 
 ↓
 
-7. Merge into develop
+7. Merge into `main`
 
 ↓
 
-8. Release to master
+8. Tag the release
 
 ---
 

@@ -173,6 +173,10 @@ Workspace
 
 │
 
+├── Accounts
+
+│
+
 ├── Categories
 
 │
@@ -191,7 +195,11 @@ Workspace
 
 ```
 
-Every financial entity belongs to exactly one Workspace. A Workspace has one or more Profiles. Transactions, Categories and Budgets are scoped to a Workspace and optionally to a specific Profile within that Workspace.
+Every financial entity belongs to exactly one Workspace. A Workspace has one or more Profiles and one or more Accounts.
+
+- **Profile** — who or which financial context a record belongs to (Personal, Family, Roommates).
+- **Account** — where money lives (Cash, Bank, Credit Card). Balances and transfers are defined on Accounts.
+- **Transaction** — always affects exactly one Account (`account_id`); transfers also name a destination Account (`transfer_account_id`).
 
 ---
 
@@ -202,6 +210,8 @@ erDiagram
 
 WORKSPACE ||--o{ PROFILE : contains
 
+WORKSPACE ||--o{ ACCOUNT : contains
+
 WORKSPACE ||--o{ CATEGORY : contains
 
 WORKSPACE ||--o{ TRANSACTION : contains
@@ -209,6 +219,12 @@ WORKSPACE ||--o{ TRANSACTION : contains
 WORKSPACE ||--o{ BUDGET : contains
 
 PROFILE ||--o{ TRANSACTION : owns
+
+PROFILE ||--o{ ACCOUNT : owns
+
+ACCOUNT ||--o{ TRANSACTION : source
+
+ACCOUNT ||--o{ TRANSACTION : transfer_destination
 
 CATEGORY ||--o{ TRANSACTION : classifies
 
@@ -233,6 +249,7 @@ Fields
 |---------|------|-------------|
 | id | UUID | Client-generated |
 | name | TEXT | Display name |
+| currency | TEXT | Default ISO 4217 code for new Profiles and Accounts in this Workspace |
 | created_at | DATETIME | UTC |
 | updated_at | DATETIME | UTC |
 | deleted_at | DATETIME | Nullable, soft delete |
@@ -244,9 +261,11 @@ Fields
 
 # Entity: Profile
 
-Represents one member identity within a Workspace.
+Represents one financial context within a Workspace.
 
-A Profile belongs to a single Workspace. In local-only mode, the user creates Profiles to represent themselves, their family or their household. When synchronization is enabled, each human user has one Account and may be a member of multiple Workspaces, each with their own Profile.
+A Profile belongs to a single Workspace. In local-only mode, the user creates Profiles to represent themselves, their family or their household (for example: `Personal`, `Family`, `Roommates`). The user switches between Profiles to view separate financial contexts.
+
+When synchronization is enabled (Phase 3), a Profile may be associated with a server-side **User** (the authenticated person). The server-side login identity is called **User** in Summa — never Account. **Account** is reserved for financial accounts (cash, bank, cards).
 
 Fields
 
@@ -255,7 +274,7 @@ Fields
 | id | UUID | Client-generated |
 | workspace_id | UUID | FK → workspace |
 | name | TEXT | Display name |
-| type | TEXT | `personal`, `household` |
+| profile_type | TEXT | `personal`, `household` |
 | currency | TEXT | ISO 4217 code, e.g. `USD`, `EUR`, `RSD` |
 | is_default | INTEGER | 1 if this is the default profile, 0 otherwise |
 | created_at | DATETIME | UTC |
@@ -264,6 +283,49 @@ Fields
 | version | INTEGER | Optimistic concurrency, starts at 1 |
 | sync_status | TEXT | `local`, `pending`, `synced`, `conflict` |
 | device_id | UUID | Origin device |
+
+---
+
+# Entity: Account
+
+Represents a financial account where money lives.
+
+Examples: `Cash`, `Checking`, `Savings`, `Credit Card`, `Loan`.
+
+Every Transaction is posted to exactly one Account. Transfers move money between two Accounts. Account balance is calculated from `initial_balance_minor` plus posted transaction flows — never stored as a mutable total.
+
+Fields
+
+| Column | Type | Description |
+|---------|------|-------------|
+| id | UUID | Client-generated |
+| workspace_id | UUID | FK → workspace |
+| profile_id | UUID | FK → profile, nullable if account is workspace-wide |
+| name | TEXT | Display name |
+| account_type | TEXT | `cash`, `bank`, `credit`, `savings`, `loan`, `investment`, `other` |
+| currency | TEXT | ISO 4217 code. Must match every Transaction posted to this account |
+| initial_balance_minor | INTEGER | Opening balance in minor units (can be negative for debt) |
+| is_default | INTEGER | 1 if the default account for new transactions, 0 otherwise |
+| sort_order | INTEGER | User-defined ordering |
+| include_in_net_worth | INTEGER | 1 if included in total balance/net worth, 0 to exclude |
+| created_at | DATETIME | UTC |
+| updated_at | DATETIME | UTC |
+| deleted_at | DATETIME | Nullable, soft delete |
+| version | INTEGER | Optimistic concurrency, starts at 1 |
+| sync_status | TEXT | `local`, `pending`, `synced`, `conflict` |
+| device_id | UUID | Origin device |
+
+**Balance formula (per account):**
+
+```text
+balance = initial_balance_minor
+        + sum(income.amount_minor)
+        - sum(expense.amount_minor)
+        - sum(transfer_out.amount_minor)
+        + sum(transfer_in.amount_minor)
+```
+
+**Net worth / total balance** = sum of balances of all non-deleted Accounts where `include_in_net_worth = 1`.
 
 ---
 
@@ -291,7 +353,7 @@ Fields
 | name | TEXT | Display name |
 | icon | TEXT | Icon identifier |
 | color | TEXT | Hex color, e.g. `#2C3E50` |
-| type | TEXT | `expense`, `income` |
+| category_type | TEXT | `expense`, `income` |
 | is_default | INTEGER | 1 if seeded system category, 0 if user-created |
 | sort_order | INTEGER | User-defined ordering |
 | created_at | DATETIME | UTC |
@@ -307,7 +369,7 @@ Fields
 
 The central entity of the application.
 
-All monetary amounts are stored as integer minor units (e.g. cents). A value of `125050` with currency `USD` represents `$1,250.50`.
+All monetary amounts are stored as integer minor units (e.g. cents). A value of `125050` with currency `USD` represents `$1,250.50`. `amount_minor` is always positive; direction is determined by `transaction_type` and by which account is source vs destination.
 
 Fields
 
@@ -316,9 +378,11 @@ Fields
 | id | UUID | Client-generated |
 | workspace_id | UUID | FK → workspace |
 | profile_id | UUID | FK → profile |
-| category_id | UUID | FK → category, nullable |
+| account_id | UUID | FK → account (source account for expense/transfer; destination for income) |
+| transfer_account_id | UUID | FK → account, required when `transaction_type = transfer`, otherwise null |
+| category_id | UUID | FK → category, nullable. Required for `expense` and `income`; must be null for `transfer` |
 | amount_minor | INTEGER | Amount in minor units, always positive |
-| currency | TEXT | ISO 4217 code |
+| currency | TEXT | ISO 4217 code. Must match both involved accounts |
 | transaction_type | TEXT | `expense`, `income`, `transfer` |
 | note | TEXT | Nullable, user note |
 | merchant | TEXT | Nullable, merchant name |
@@ -334,13 +398,21 @@ Fields
 
 Transaction Types
 
-- Expense
-- Income
-- Transfer
+| Type | `account_id` meaning | `transfer_account_id` | Effect |
+|------|----------------------|----------------------|--------|
+| `expense` | Account money leaves | null | `account_id` decreases by `amount_minor` |
+| `income` | Account money enters | null | `account_id` increases by `amount_minor` |
+| `transfer` | Source account | Destination account | source decreases, destination increases by `amount_minor` |
 
-Future:
+Rules:
 
-- Adjustment
+- `transfer_account_id` must differ from `account_id`.
+- Cross-currency transfers are not supported in Phase 1. Both accounts must share the same `currency`.
+- Transfers are neutral to net worth (they do not change the sum of account balances).
+
+Future types:
+
+- `adjustment`
 
 ---
 
@@ -494,7 +566,9 @@ Encrypted backup archive.
 
 Represents one participant's share of a shared expense.
 
-When a Transaction is split among multiple Profiles, each split record stores the portion allocated to one participant. The sum of all splits for a transaction must equal the transaction amount in minor units. If the amount cannot be divided evenly, the remainder is assigned to the first participant in a deterministic order.
+When a Transaction is split among multiple Profiles, each split record stores the portion allocated to one participant Profile. The sum of all splits for a transaction must equal the transaction amount in minor units. If the amount cannot be divided evenly, the remainder is assigned to the first participant in a deterministic order.
+
+The Transaction itself remains posted to a single Account (`account_id`). Splits attribute responsibility across Profiles; they do not move money between Accounts.
 
 Fields
 
@@ -529,7 +603,7 @@ Planned entities for later phases. These are intentionally excluded from Phase 1
 
 ## Phase 3 Entities
 
-- User — server-side user account (email, password hash)
+- User — server-side login identity (email, password hash). Never called Account in Summa.
 - Device — registered device for push and sync identification
 - Invitation — workspace invitation for shared access
 - Notification — push notification records

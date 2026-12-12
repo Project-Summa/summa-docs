@@ -146,11 +146,20 @@ No internet connection should be required.
 
 ---
 
+### Accounts
+
+- Cash, bank, credit card and other account types
+- Opening balances
+- Per-account balance and net worth
+- Transfers between accounts
+
+---
+
 ### Transactions
 
 - Income
 - Expenses
-- Transfers
+- Transfers between accounts
 - Notes
 
 ---
@@ -169,6 +178,14 @@ No internet connection should be required.
 - Current balance
 - Recent transactions
 - Monthly summary
+
+---
+
+### Budgets
+
+- Monthly budgets per category or overall
+- Budget vs actual
+- Simple remaining amount
 
 ---
 
@@ -213,7 +230,7 @@ The application can be used daily without internet access.
 
 ## Success Criteria
 
-A user can completely replace a spreadsheet with Summa.
+A user can completely replace a spreadsheet with Summa, including accounts, transfers and budgets.
 
 ---
 

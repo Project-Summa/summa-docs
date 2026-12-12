@@ -85,9 +85,11 @@ Included:
 - Flutter application for Android and iOS
 - Local SQLite database via drift
 - Profile and workspace management
+- Account management (cash, bank, cards, opening balances)
 - Category management (built-in and custom)
-- Transaction tracking (expense, income, transfer)
-- Dashboard with balance and recent activity
+- Transaction tracking (expense, income, transfer between accounts)
+- Budgets (category or overall, weekly/monthly/yearly)
+- Dashboard with account balances, net worth and recent activity
 - Monthly and yearly statistics
 - Data export (JSON, CSV)
 - Local backup and restore
@@ -199,9 +201,12 @@ Each document focuses on one aspect of the Phase 1 implementation.
 Phase 1 is complete when:
 
 - A user can create and manage multiple profiles
+- A user can create and manage financial accounts and see per-account balances
+- A user can transfer money between accounts
 - A user can create, edit and delete transactions
 - A user can organize transactions with categories
-- A user can view their balance and recent activity on a dashboard
+- A user can create budgets and see budget vs actual
+- A user can view net worth, balances and recent activity on a dashboard
 - A user can view monthly and yearly spending statistics
 - A user can export their data as JSON or CSV
 - A user can create and restore local backups
@@ -218,7 +223,7 @@ Phase 1 is complete when:
 
 Phase 1 is considered successful if:
 
-- A user can completely replace a spreadsheet with Summa
+- A user can completely replace a spreadsheet with Summa (accounts, transactions, budgets)
 - The application feels native on both Android and iOS
 - The codebase remains navigable after all features are implemented
 - New contributors can understand the feature structure within one hour

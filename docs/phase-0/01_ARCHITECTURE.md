@@ -185,13 +185,22 @@ In local-only mode, the application creates a single **Workspace** automatically
 
 The user does not interact with the Workspace concept directly. All user-visible organizational boundaries are expressed through Profiles.
 
+Each Profile (and the Workspace) can hold **Accounts** — financial accounts such as Cash, Checking or Credit Card. Transactions always post to an Account; transfers move money between two Accounts.
+
 ```
 Device
   └── Workspace (auto-created, invisible to user)
         ├── Profile: Personal
+        │     ├── Account: Cash
+        │     └── Account: Checking
         ├── Profile: Family
+        │     ├── Account: Joint Checking
+        │     └── Account: Credit Card
         └── Profile: Household
+              └── Account: Cash
 ```
+
+**Terminology:** **Account** always means a financial account (cash/bank/card). The server-side login identity is **User** — never Account.
 
 ---
 
@@ -199,12 +208,12 @@ Device
 
 When synchronization is enabled, the existing local Workspace is registered with the server. It becomes a shared Workspace that can be accessed from multiple devices.
 
-Each human user has one **Account** (identified by email). An Account can be a member of multiple Workspaces. Within each Workspace, the Account has a **Profile**.
+Each human login is one **User** (identified by email). A User can be a member of multiple Workspaces. Within each Workspace, the User has one or more **Profiles**.
 
 ```
-Account: user@example.com
+User: user@example.com
   ├── Workspace: Personal Finances
-  │     └── Profile: Me
+  │     └── Profile: Personal
   ├── Workspace: Family Budget
   │     ├── Profile: Me
   │     └── Profile: Partner

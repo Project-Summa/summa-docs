@@ -462,7 +462,7 @@ UiState should contain:
 - Empty
 - Error
 
-State management uses Riverpod (preferred) or BLoC.
+State management uses Riverpod (locked). ViewModels expose state via `StateNotifier` / `AsyncNotifier`. BLoC is not used.
 
 ---
 

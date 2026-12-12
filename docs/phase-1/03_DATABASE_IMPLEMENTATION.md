@@ -126,6 +126,7 @@ The `AppDatabase` class is the central entry point for all database operations.
 @DriftDatabase(tables: [
   Workspaces,
   Profiles,
+  Accounts,
   Categories,
   Transactions,
   TransactionSplits,
@@ -134,6 +135,7 @@ The `AppDatabase` class is the central entry point for all database operations.
 ], daos: [
   WorkspaceDao,
   ProfileDao,
+  AccountDao,
   CategoryDao,
   TransactionDao,
   TransactionSplitDao,
@@ -226,6 +228,7 @@ All table names are plural and snake_case. All column names are snake_case. All 
 class Workspaces extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 100)();
+  TextColumn get currency => text().withLength(min: 3, max: 3)();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -247,9 +250,37 @@ class Profiles extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get workspaceId => text().references(Workspaces, #id)();
   TextColumn get name => text().withLength(min: 1, max: 50)();
-  TextColumn get type => text().withDefault(const Constant('personal'))();
+  TextColumn get profileType => text().withDefault(const Constant('personal'))();
   TextColumn get currency => text().withLength(min: 3, max: 3)();
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  TextColumn get syncStatus => text().withDefault(const Constant('local'))();
+  TextColumn get deviceId => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+```
+
+---
+
+## Accounts Table
+
+```dart
+class Accounts extends Table {
+  TextColumn get id => text().clientDefault(() => const Uuid().v4())();
+  TextColumn get workspaceId => text().references(Workspaces, #id)();
+  TextColumn get profileId => text().references(Profiles, #id).nullable()();
+  TextColumn get name => text().withLength(min: 1, max: 50)();
+  TextColumn get accountType => text()();
+  TextColumn get currency => text().withLength(min: 3, max: 3)();
+  IntColumn get initialBalanceMinor => integer().withDefault(const Constant(0))();
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get includeInNetWorth => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -274,7 +305,7 @@ class Categories extends Table {
   TextColumn get name => text().withLength(min: 1, max: 50)();
   TextColumn get icon => text().withLength(min: 1, max: 50)();
   TextColumn get color => text().withLength(min: 4, max: 9)();
-  TextColumn get type => text()();
+  TextColumn get categoryType => text()();
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -298,6 +329,8 @@ class Transactions extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get workspaceId => text().references(Workspaces, #id)();
   TextColumn get profileId => text().references(Profiles, #id)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  TextColumn get transferAccountId => text().references(Accounts, #id).nullable()();
   TextColumn get categoryId => text().references(Categories, #id).nullable()();
   IntColumn get amountMinor => integer()();
   TextColumn get currency => text().withLength(min: 3, max: 3)();
@@ -519,6 +552,65 @@ class ProfileDao extends DatabaseAccessor<AppDatabase>
 
 ---
 
+## AccountDao
+
+```dart
+@DriftDao(tables: [Accounts, Transactions])
+class AccountDao extends DatabaseAccessor<AppDatabase>
+    with _$AccountDaoMixin {
+  AccountDao(AppDatabase db) : super(db);
+
+  Future<List<Account>> getByWorkspace(String workspaceId) {
+    return (select(accounts)
+          ..where((a) =>
+              a.workspaceId.equals(workspaceId) &
+              a.deletedAt.isNull())
+          ..orderBy([(a) => OrderingTerm.asc(a.sortOrder)]))
+        .get();
+  }
+
+  Stream<List<Account>> watchByWorkspace(String workspaceId) {
+    return (select(accounts)
+          ..where((a) =>
+              a.workspaceId.equals(workspaceId) &
+              a.deletedAt.isNull()))
+        .watch();
+  }
+
+  /// Calculated balance: initial + income - expenses - transfers out + transfers in.
+  Future<int> getBalanceMinor(String accountId) async {
+    final txn = await (select(transactions)
+          ..where((t) =>
+              t.accountId.equals(accountId) |
+              t.transferAccountId.equals(accountId)))
+        .get();
+    final account = await (select(accounts)
+          ..where((a) => a.id.equals(accountId)))
+        .getSingle();
+
+    var balance = account.initialBalanceMinor;
+    for (final t in txn.where((t) => t.deletedAt == null)) {
+      if (t.transactionType == 'income') {
+        balance += t.amountMinor;
+      } else if (t.transactionType == 'expense') {
+        balance -= t.amountMinor;
+      } else if (t.transactionType == 'transfer') {
+        if (t.accountId == accountId) balance -= t.amountMinor;
+        if (t.transferAccountId == accountId) balance += t.amountMinor;
+      }
+    }
+    return balance;
+  }
+
+  Future<void> archive(String accountId) {
+    return (update(accounts)..where((a) => a.id.equals(accountId)))
+        .write(AccountsCompanion(deletedAt: Value(DateTime.now().toUtc())));
+  }
+}
+```
+
+---
+
 ## CategoryDao
 
 ```dart
@@ -545,7 +637,7 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
     return (select(categories)
           ..where((c) =>
               c.workspaceId.equals(workspaceId) &
-              c.type.equals(type) &
+              c.categoryType.equals(type) &
               c.deletedAt.isNull())
           ..orderBy([(c) => OrderingTerm.asc(c.sortOrder)]))
         .get();

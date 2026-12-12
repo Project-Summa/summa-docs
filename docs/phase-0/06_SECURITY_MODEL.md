@@ -634,7 +634,7 @@ The UI may hide unavailable actions, but UI visibility is not a security boundar
 
 ## Workspace Roles
 
-Initial roles:
+Roles (final):
 
 ```text
 owner
@@ -643,21 +643,38 @@ member
 viewer
 ```
 
-Permissions should be defined explicitly.
-
-Example:
+Permission matrix (final):
 
 | Action | Owner | Admin | Member | Viewer |
 |---|---:|---:|---:|---:|
 | View financial data | Yes | Yes | Yes | Yes |
 | Create transaction | Yes | Yes | Yes | No |
 | Edit transaction | Yes | Yes | Yes | No |
+| Delete transaction (archive) | Yes | Yes | Yes | No |
+| Manage accounts | Yes | Yes | Yes | No |
 | Manage categories | Yes | Yes | Yes | No |
+| Manage budgets | Yes | Yes | Yes | No |
+| Manage profiles | Yes | Yes | No | No |
 | Invite members | Yes | Yes | No | No |
-| Change roles | Yes | Limited | No | No |
+| Remove members | Yes | Yes | No | No |
+| Change member roles | Yes | Limited | No | No |
+| Transfer workspace ownership | Yes | No | No | No |
 | Delete workspace | Yes | No | No | No |
+| Manage workspace settings | Yes | Yes | No | No |
 
-The final permission matrix must be validated before backend implementation.
+Role rules:
+
+- **Owner** has every permission. There must always be at least one owner. Ownership transfer is required before the last owner can leave.
+- **Admin** has every permission except: delete workspace, transfer ownership, and change an owner or admin role.
+- **Member** can use all financial features (accounts, transactions, categories, budgets) but cannot manage people or workspace settings.
+- **Viewer** is read-only.
+
+Profile deletion policy (final) — applies in local mode and to workspace members with profile management rights:
+
+- Profile with no transactions, splits, budgets or accounts: hard delete allowed after confirmation.
+- Profile with related data: **archive** (soft delete). Hidden from pickers; history retained.
+- Last remaining non-archived Profile in a Workspace cannot be deleted or archived.
+- Default Profile cannot be archived until another Profile is marked default.
 
 ---
 
@@ -1167,7 +1184,8 @@ The security model is considered complete when:
 - Application lock behavior is defined
 - Authentication flow is documented
 - Token lifecycle is documented
-- Workspace authorization is defined
+- Workspace authorization is defined (permission matrix final)
+- Profile deletion policy is defined
 - Transport requirements are defined
 - Attachment security is defined
 - Backup protection is defined
