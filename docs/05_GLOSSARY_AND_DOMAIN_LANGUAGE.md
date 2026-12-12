@@ -119,7 +119,7 @@ Attachments are stored locally and optionally synchronized with the server in la
 
 ### Minor Units
 
-The smallest unit of a currency, used to avoid floating-point arithmetic. For example, `125050` minor units of USD represent `$1,250.50`. All monetary amounts in Summa are stored and transmitted as integer minor units.
+The smallest unit of a currency, used to avoid floating-point arithmetic. For example, `125050` minor units of USD represent `$1,250.50` (currency symbol is a prefix on display). All monetary amounts in Summa are stored and transmitted as integer minor units.
 
 ---
 

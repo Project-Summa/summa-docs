@@ -520,6 +520,8 @@ The API must not use:
 
 because floating-point values may introduce rounding errors.
 
+Clients format money for display with the currency symbol as a **prefix** (for example `€1,250.50`, `$48,750`). Formatting is presentation-only and must not change the wire format above.
+
 ---
 
 ## Authentication

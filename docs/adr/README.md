@@ -11,6 +11,7 @@ Short, numbered records of significant technical decisions. Each ADR is immutabl
 | [ADR-005](005_rest_sync_api.md) | REST over HTTP for the sync API | Accepted |
 | [ADR-006](006_client_generated_uuids.md) | Client-generated UUIDs | Accepted |
 | [ADR-007](007_multi_repo_organization.md) | Multi-repo organization | Accepted |
+| [ADR-008](008_design_baseline_and_currency_format.md) | Design baseline and currency display format | Accepted |
 
 ## Template
 

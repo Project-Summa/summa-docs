@@ -222,40 +222,41 @@ Hardcoded visual values should be avoided in implementation.
 
 ## Color System
 
-### Primary Color
+Visual baseline: the Figma dashboard export (`MVP — Dashboard`) is the source of truth for screen layout and the accent palette. Tokens below formalize that design for implementation.
 
-The selected Summa primary color is:
+### Theme model
 
-```text
-#2C3E50
-```
+- **Light and dark** modes (first-class from day one).
+- **User-selectable accent colors** from a curated set (not arbitrary hex input).
+- Default accent: **purple**. Other accents ship in the same release (blue, indigo, coral, and others drawn from the Figma final screens).
 
-It represents:
-
-- Stability
-- Precision
-- Control
-- Professionalism
-
----
-
-## Primary Palette
+### Default accent (purple)
 
 ```text
-Primary 50   #F1F4F6
-Primary 100  #E1E7EB
-Primary 200  #C2CDD5
-Primary 300  #98A9B5
-Primary 400  #6E8595
-Primary 500  #526A7B
-Primary 600  #3E5567
-Primary 700  #2C3E50
-Primary 800  #233240
-Primary 900  #19242F
-Primary 950  #10181F
+Accent 50   #F3E8FF
+Accent 100  #E7E5FB
+Accent 500  #A44DDD
+Accent 600  #8B1FD4
+Accent 700  #7A0AC2
+Accent 800  #5C0A92
+Accent 900  #460E7B
 ```
 
-Primary 700 is the default brand color.
+`Accent 700` is the default brand / hero color (budget card, selected chips, primary actions).
+
+### Selectable accent set (from Figma final screens)
+
+Each accent is a full family (50–900) used for hero cards, selected chips, links and chart lines.
+
+```text
+purple    #7A0AC2   (default)
+blue      #3854D6
+indigo    #534D9F
+coral     #DA4E4E
+navy      #0F172A   (also dark-mode surface family)
+```
+
+Accent changes must not break semantic colors (income green, expense red stay fixed).
 
 ---
 
@@ -322,21 +323,37 @@ Icons, labels or patterns should also be used.
 
 Positive and negative values must be used carefully.
 
-Income:
+Income (light theme):
 
 ```text
-Success 700
+#047857   (text on light — AA)
+#10B981   (icons, chart, large text)
 ```
 
-Expense:
+Expense (light theme):
 
 ```text
-Neutral 900
+#DC2626   (text on light — AA)
+#EF4444   (icons, chart, large text)
 ```
 
-or a controlled error tone only where emphasis is required.
+Income (dark theme):
 
-A normal expense should not automatically appear as an alarming error.
+```text
+#10B981
+```
+
+Expense (dark theme):
+
+```text
+#F17676 / #EF4444
+```
+
+Rules:
+
+- Currency symbol is **prefix** (see Currency Formatting).
+- Amount text on light backgrounds must meet WCAG AA — use the darker text tones above, not the vivid icon tones.
+- A normal expense should not look like an alarming error: red is for the amount and icon only, not whole rows.
 
 ---
 
@@ -1050,24 +1067,23 @@ On narrow screens:
 
 ## Dark Theme
 
-Dark theme is planned from the beginning.
+Dark theme is required for MVP and matches the Figma navy dashboard.
 
-Suggested dark tokens:
+Dark tokens (from Figma):
 
 ```text
-background.canvas       Neutral 950
-background.surface      Neutral 900
-background.subtle       Neutral 800
+background.canvas       #070E21
+background.surface      #0F172A
+background.subtle       #101936   (elevated cards / hero)
 
-text.primary            Neutral 50
-text.secondary          Neutral 300
-text.tertiary           Neutral 400
+text.primary            #FFFFFF
+text.secondary          #98A9B5
+text.tertiary           #6E8595
 
-border.default          Neutral 700
-border.strong           Neutral 600
+border.default          #1F2937
 ```
 
-Primary colors may require adjusted lighter tones for adequate contrast.
+The accent color still applies in dark mode (purple, blue, …). Accent surfaces need lighter tints for contrast.
 
 Dark theme must not be created by mechanically inverting colors.
 
@@ -1090,17 +1106,24 @@ Text must not be embedded in images.
 
 ## Currency Formatting
 
-Currency presentation should be locale-aware.
+Currency symbol is always a **prefix**, immediately before the amount. This matches the Figma dashboard and is the only layout we implement.
 
 Examples:
 
 ```text
-1.250,50 RSD
+€145
+€3,500
+$48,750
 €1,250.50
-1 250,50 €
 ```
 
-The design must not assume a fixed currency symbol position.
+Rules:
+
+- Symbol first: `€1,250.50`, never `1,250.50€`.
+- Decimal separator follows the user's locale (`.` or `,`); the symbol stays in front.
+- Grouping for thousands is locale-aware.
+- Signed amounts put the sign before the symbol: `+€2,500.00`, `-€25.00` (as in the Figma activity list).
+- Transport/storage stays `amount_minor` + ISO 4217; formatting is presentation only.
 
 ---
 
