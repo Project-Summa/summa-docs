@@ -7,7 +7,7 @@
 *Own your data. Track your money. Your way.*
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/status-Phase%200%20—%20Foundation-orange)](#current-status)
+[![Status](https://img.shields.io/badge/status-Phase%200%20complete%20—%20ready%20for%20Phase%201-green)](#current-status)
 
 </div>
 
@@ -39,7 +39,7 @@
 
 ## Current Status
 
-Summa is in **Phase 0 — Foundation**. Architecture documentation is complete and Phase 1 implementation documentation is ready. Figma design work is still in progress.
+Phase 0 — Foundation is **complete**. Architecture, database, API, security, ADRs and Phase 1 implementation docs are ready. Next up: Phase 1 — Local First MVP in [`summa-mobile`](https://github.com/Project-Summa/summa-mobile).
 
 ---
 
@@ -51,6 +51,7 @@ Summa is in **Phase 0 — Foundation**. Architecture documentation is complete a
 | [`summa-mobile`](https://github.com/Project-Summa/summa-mobile) | Cross-platform mobile client (Flutter) |
 | [`summa`](https://github.com/Project-Summa/summa) | Open-source synchronization backend |
 | [`summa-website`](https://github.com/Project-Summa/summa-website) | Official website and documentation portal |
+| [`summa-cloud`](https://github.com/Project-Summa/summa-cloud) | Cloud deployment and operations (private) |
 
 ---
 
@@ -66,6 +67,7 @@ docs/
 ├── 03_TECH_STACK.md
 ├── 04_PROJECT_STRUCTURE.md
 ├── 05_GLOSSARY_AND_DOMAIN_LANGUAGE.md
+├── adr/                   # Architecture Decision Records
 ├── phase-0/
 │   ├── 00_README.md
 │   ├── 01_ARCHITECTURE.md
@@ -125,9 +127,9 @@ summa-docs/
 
 ## Getting Involved
 
-- Read the [Contributing Guide](https://github.com/Project-Summa/.github/blob/master/CONTRIBUTING.md)
-- Review the [Security Policy](https://github.com/Project-Summa/.github/blob/master/SECURITY.md)
-- Check the [Code of Conduct](https://github.com/Project-Summa/.github/blob/master/CODE_OF_CONDUCT.md)
+- Read the [Contributing Guide](https://github.com/Project-Summa/.github/blob/main/CONTRIBUTING.md)
+- Review the [Security Policy](https://github.com/Project-Summa/.github/blob/main/SECURITY.md)
+- Check the [Code of Conduct](https://github.com/Project-Summa/.github/blob/main/CODE_OF_CONDUCT.md)
 
 ---
 
