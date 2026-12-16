@@ -141,27 +141,31 @@ In-memory database for testing
 
 ## Checklist
 
-- [ ] Workspace table defined in drift
-- [ ] Profile table defined in drift
-- [ ] Category table defined in drift
-- [ ] Transaction table defined in drift
-- [ ] TransactionSplit table defined in drift
-- [ ] Attachment table defined in drift
-- [ ] Common sync fields present on all tables
-- [ ] Workspace DAO implemented
-- [ ] Profile DAO implemented
-- [ ] Category DAO implemented
-- [ ] Transaction DAO implemented
-- [ ] TransactionSplit DAO implemented
-- [ ] Attachment DAO implemented
-- [ ] Repository interfaces defined in domain layer
-- [ ] Repository implementations in data layer
-- [ ] Default categories seeded on first launch
-- [ ] Auto-created workspace on first launch
-- [ ] Database migrations configured
-- [ ] Indexes created for common queries
-- [ ] In-memory database available for tests
-- [ ] All DAOs have unit tests
+- [x] Workspace table defined in drift
+- [x] Profile table defined in drift
+- [x] Account table defined in drift
+- [x] Category table defined in drift
+- [x] Transaction table defined in drift
+- [x] TransactionSplit table defined in drift
+- [x] Budget table defined in drift
+- [x] Attachment table defined in drift
+- [x] Common sync fields present on all tables
+- [x] Workspace DAO implemented
+- [x] Profile DAO implemented
+- [x] Account DAO implemented
+- [x] Category DAO implemented
+- [x] Transaction DAO implemented
+- [x] TransactionSplit DAO implemented
+- [x] Budget DAO implemented
+- [x] Attachment DAO implemented
+- [x] Repository interfaces defined in domain layer
+- [x] Repository implementations in data layer
+- [x] Default categories seeded on first launch
+- [x] Auto-created workspace on first launch
+- [x] Database migrations configured (drift `schemaVersion` + `MigrationStrategy`)
+- [x] Indexes created for common queries
+- [x] In-memory database available for tests
+- [x] DAO/repository unit tests (bootstrap, balance, profile + transaction CRUD)
 
 ---
 
